@@ -3,6 +3,7 @@ import { Disposable } from '../common/lifecycle.ts';
 import { $, listen } from './dom.ts';
 
 let nextId = 0;
+let instantHoverUntil = 0;
 
 export class Tooltip extends Disposable {
 	private readonly element = $('.tooltip.popover', { popover: 'hint', role: 'tooltip' });
@@ -21,8 +22,8 @@ export class Tooltip extends Disposable {
 		this.element.textContent = text;
 		target.setAttribute('aria-describedby', [this.description, this.element.id].filter(Boolean).join(' '));
 		target.after(this.element);
-		this.register(listen(target, 'pointerenter', () => this.schedule()));
-		this.register(listen(target, 'pointerleave', () => this.hide()));
+		this.register(listen(target, 'pointerenter', () => this.schedule(performance.now() < instantHoverUntil)));
+		this.register(listen(target, 'pointerleave', () => this.hide(true)));
 		this.register(listen(target, 'focus', () => this.schedule()));
 		this.register(listen(target, 'blur', () => this.hide()));
 		this.register(listen(target, 'pointerdown', () => this.hide()));
@@ -35,18 +36,27 @@ export class Tooltip extends Disposable {
 		}));
 	}
 
-	private schedule(): void {
+	private schedule(instant = false): void {
 		if (this.pinned) return;
 		clearTimeout(this.timer);
-		this.timer = setTimeout(() => {
-			if (this.target.checkVisibility()) this.element.showPopover({ source: this.target });
-		}, 500);
+		if (instant) this.show(true);
+		else this.timer = setTimeout(() => this.show(false), 500);
 	}
 
-	private hide(): void {
+	private show(instant: boolean): void {
+		if (!this.target.checkVisibility()) return;
+		this.element.classList.toggle('instant', instant);
+		this.element.showPopover({ source: this.target });
+	}
+
+	private hide(pointerLeave = false): void {
 		clearTimeout(this.timer);
-		if (this.pinned) return;
-		if (this.element.matches(':popover-open')) this.element.hidePopover();
+		if (this.pinned || !this.element.matches(':popover-open')) return;
+		if (pointerLeave) {
+			instantHoverUntil = performance.now() + 200;
+			this.element.classList.add('instant');
+		}
+		this.element.hidePopover();
 	}
 
 	/** Keep this tooltip visible alongside other pinned tooltips. */
@@ -56,7 +66,7 @@ export class Tooltip extends Disposable {
 		this.pinned = true;
 		this.element.popover = 'manual';
 		this.element.replaceChildren(content);
-		if (this.target.checkVisibility()) this.element.showPopover({ source: this.target });
+		this.show(false);
 	}
 
 	unpin(): void {

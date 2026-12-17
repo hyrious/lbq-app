@@ -27,3 +27,5 @@
 @starting-style {
   .tooltip:popover-open { opacity: 0; }
 }
+
+.tooltip.instant { transition: none; }

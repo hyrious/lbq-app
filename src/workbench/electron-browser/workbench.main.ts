@@ -3,6 +3,7 @@ import '../../platform/browser/storage.ts';
 import '../../platform/electron-browser/appData.ts';
 import '../../platform/electron-browser/clipboard.ts';
 import '../../platform/electron-browser/loginItem.ts';
+import '../../platform/electron-browser/request.ts';
 
 import '../browser/style.css';
 import '../contrib/image-portal/browser/imagePortal.contribution.ts';
