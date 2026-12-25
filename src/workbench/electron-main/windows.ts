@@ -22,9 +22,6 @@ export class WindowService extends Disposable {
 	private readonly statePath = resolve(app.getPath('userData'), 'window-state.json');
 	private readonly preloadPath: string;
 
-	private workbenchReady = false;
-	private pendingApp: string | undefined;
-
 	private readonly _onReady = new Emitter<void>();
 	readonly onReady: Event<void> = this._onReady.event;
 
@@ -40,10 +37,6 @@ export class WindowService extends Disposable {
 	}
 
 	private setupIPC() {
-		ipcMain.on('vscode:workbench-ready', () => {
-			this.workbenchReady = true;
-			this.sendPendingApp();
-		});
 		ipcMain.handle('vscode:config', async (): Promise<IConfiguration> => ({
 			cssModules: await this.cssModules(),
 			carbonIcons
@@ -153,8 +146,6 @@ export class WindowService extends Disposable {
 			}
 		});
 		this._mainWindow = window;
-		this.workbenchReady = false;
-		window.webContents.on('did-start-loading', () => { this.workbenchReady = false; });
 
 		window.webContents.on('before-input-event', (event, input) => {
 			if (input.type === 'keyDown' && input.key === 'F12') {
@@ -203,17 +194,5 @@ export class WindowService extends Disposable {
 		this._onReady.fire();
 
 		return window;
-	}
-
-	async activateApp(id: string): Promise<void> {
-		this.pendingApp = id;
-		await this.reveal();
-		this.sendPendingApp();
-	}
-
-	private sendPendingApp(): void {
-		if (!this.workbenchReady || !this.pendingApp) return;
-		this._mainWindow?.webContents.send('vscode:activate-app', this.pendingApp);
-		this.pendingApp = undefined;
 	}
 }

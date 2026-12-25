@@ -42,14 +42,7 @@ if (rebuilt) {
 
 syncSources(appResources, stamp);
 
-replacePlist(join(destination, 'Contents', 'Info.plist'), 'NSAppleEventsUsageDescription', `${productName} moves windows`);
-
 exec('codesign', ['--force', '--deep', '--sign', '-', destination]);
-// Make the app only have to request permissions once.
-exec('codesign', [
-	'--force', '--sign', '-', '--identifier', bundleIdentifier,
-	'--requirements', `=designated => identifier "${bundleIdentifier}"`, destination
-]);
 refreshLaunchServices();
 exec('open', [destination]);
 
